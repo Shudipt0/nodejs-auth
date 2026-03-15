@@ -1,0 +1,29 @@
+import axios from "axios";
+
+const api = axios.create({
+  baseURL: "http://localhost:5000",
+  withCredentials: true,
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    if (error.response.status === 401) {
+      const refresh = await axios.post(
+        "/auth/refresh",
+        {},
+        { withCredentials: true }
+      );
+
+      const newAccessToken = refresh.data.accessToken;
+
+      error.config.headers["Authorization"] = `Bearer ${newAccessToken}`;
+
+      return axios(error.config);
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export default api;
